@@ -346,12 +346,15 @@ dialog{max-height:calc(100dvh - 32px)}
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var LABEL = {open:'Open', booked:'Booked', hold:'Held', busy:'Unavailable'};
   // People are the calendar's columns (one per person per day). "who" narrows the view to one person (?who=<id>).
+  var ALL = '*';   // the merged "Everyone" column
   var people = [], who = new URLSearchParams(location.search).get('who')||'';
   var TRACK = {}, VT = [], NT = 0, ONE = false;   // VT = people shown now; ONE = a single person's view
   function syncPeople(){
     TRACK={}; people.forEach(function(p){ TRACK[p.id]=p.name; });
     if(who && remote && !TRACK[who]) who='';
-    VT=people.filter(function(p){ return !who || p.id===who; }); NT=VT.length; ONE=!!who && NT===1;
+    // Public "Everyone" is one merged column per day (ALL); admin keeps a column per person so each can be edited.
+    VT=(!admin && !who)? [{id:ALL,name:'Everyone'}] : people.filter(function(p){ return !who || p.id===who; });
+    TRACK[ALL]='Everyone'; NT=VT.length; ONE=!!who && NT===1;
     var sel=$('who'); sel.textContent='';
     var o=document.createElement('option'); o.value=''; o.textContent='Everyone'; sel.appendChild(o);
     people.forEach(function(p){ var x=document.createElement('option'); x.value=p.id; x.textContent=p.name; sel.appendChild(x); });
@@ -376,7 +379,17 @@ dialog{max-height:calc(100dvh - 32px)}
     });
     return r;
   }
-  function state(k){return slots[k]||'open'}
+  // Merged column: a slot is taken when anyone has an entry; it shows the strongest status (booked > hold > busy).
+  var RANK = {booked:3, hold:2, busy:1};
+  function whoAt(d,m){
+    return people.filter(function(p){ return slots[key(p.id,d,m)]; }).map(function(p){ return {name:p.name, st:slots[key(p.id,d,m)]}; });
+  }
+  function state(k){
+    if(k.split('|')[0]!==ALL) return slots[k]||'open';
+    var d=k.split('|')[1].slice(0,10), top='open';
+    whoAt(d,keyMin(k)).forEach(function(x){ if(top==='open' || RANK[x.st]>RANK[top]) top=x.st; });
+    return top;
+  }
   var hours=[];for(var h=C.startHour*60;h<C.endHour*60;h+=STEP)hours.push(h);  // slot start times in minutes
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
   function openCount(t,d){return hours.filter(function(h){return state(key(t,d,h))==='open'}).length}
@@ -428,7 +441,7 @@ dialog{max-height:calc(100dvh - 32px)}
   function segments(t,d){
     var out=[], cur=null;
     hours.forEach(function(m){
-      var k=key(t,d,m), st=state(k), sig=st==='open'?null:(admin?st+'|'+JSON.stringify(details[k]||null):st);
+      var k=key(t,d,m), st=state(k), sig=st==='open'?null:(t===ALL?st+'|'+JSON.stringify(whoAt(d,m)):admin?st+'|'+JSON.stringify(details[k]||null):st);
       if(cur && sig && cur.sig===sig){ cur.e=m+STEP; cur.keys.push(k); return; }
       cur={sig:sig,s:m,e:m+STEP,st:st,keys:[k]}; out.push(cur);
     });
@@ -447,7 +460,10 @@ dialog{max-height:calc(100dvh - 32px)}
     if(!admin){
       // partner view: open slots show just their start time; taken time is one quiet block
       if(st==='open') b.appendChild(el('span','t',(sel?'✓ ':'')+fmt(g.s)));
-      else { b.appendChild(el('span','s',LABEL[st])); if(g.e-g.s>STEP) b.appendChild(el('span','t',range)); }
+      else {
+        b.appendChild(el('span','s',LABEL[st])); if(g.e-g.s>STEP) b.appendChild(el('span','t',range));
+        if(t===ALL){ var names=whoAt(d,g.s).map(function(x){ return x.name+(x.st!==st?' ('+LABEL[x.st]+')':''); }).join(', '); b.appendChild(el('span','pp',names)); info={company:names}; }
+      }
     } else {
       b.appendChild(el('span','t',range));
       b.appendChild(el('span','s',LABEL[st]));
@@ -520,7 +536,7 @@ dialog{max-height:calc(100dvh - 32px)}
   }
   function trackHead(t,d,extra){
     var e=el('div','trackhead'+(extra||''));
-    if(!ONE) e.appendChild(el('span','tk '+t,TRACK[t]));
+    if(NT>1) e.appendChild(el('span','tk '+t,TRACK[t]));
     e.appendChild(el('span','cnt',hrs(openCount(t,d)*STEP)+' open'));
     return e;
   }
@@ -586,7 +602,7 @@ dialog{max-height:calc(100dvh - 32px)}
     var pt=$('pickText');
     if(picked){
       var pp=parts(picked.d); pt.textContent='Your pick: ';
-      pt.appendChild(el('span','pick',TRACK[picked.t]+' · '+pp.dow+' '+pp.mon+' '+pp.day+', '+fmt(picked.s)+'–'+fmt(picked.e)+' '+C.tz));
+      pt.appendChild(el('span','pick',(picked.t===ALL?'':TRACK[picked.t]+' · ')+pp.dow+' '+pp.mon+' '+pp.day+', '+fmt(picked.s)+'–'+fmt(picked.e)+' '+C.tz));
     }
     else pt.textContent=admin?'Admin view. Click a block to edit it, or drag across slots to book a time range. Partners see Booked slots without any company or contact details.'
                              :'No time selected yet. Click an open slot, or drag down a column to choose a longer window.';
