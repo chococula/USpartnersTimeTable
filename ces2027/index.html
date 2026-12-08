@@ -6,7 +6,7 @@
 <title>LG R&amp;D CES 2027 Partner Meetings</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* Layout: a booking ledger. Each day is split into two track columns (SW QA | App Dev); time slots run down. Phone stacks days. */
+/* Layout: a booking ledger. One column per day (per track, if config lists several); time slots run down. Phone stacks days. */
 :root{
   color-scheme:light;
   --ink:#16202e; --muted:#5d6878; --ground:#f3f5f8; --sheet:#ffffff; --rule:#dce1e8; --rule-strong:#b9c2cf;
@@ -177,7 +177,7 @@ dialog{max-height:calc(100dvh - 32px)}
 .cards{display:none;flex-direction:column;gap:14px}
 .daycard{background:var(--sheet);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
 .daycard .dayhead{border-bottom:1px solid var(--rule)}
-.daycard .cols{display:grid;grid-template-columns:1fr 1fr}
+.daycard .cols{display:grid;grid-template-columns:repeat(var(--nt,2),minmax(0,1fr))}
 .daycard .col{display:flex;flex-direction:column;gap:6px;padding:8px;min-width:0}
 .daycard .col + .col{border-left:1px dashed var(--rule)}
 .daycard .trackhead{padding:2px 2px 4px}
@@ -295,8 +295,7 @@ dialog{max-height:calc(100dvh - 32px)}
   "file": "ces2027/slots.json",
   "tz": "PST (UTC−8)",
   "tracks": [
-    {"id": "qa", "name": "SW QA"},
-    {"id": "dev", "name": "App Dev"}
+    {"id": "ces", "name": "Meetings"}
   ],
   "days": ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"],
   "startHour": 9,
@@ -314,6 +313,7 @@ dialog{max-height:calc(100dvh - 32px)}
   var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   var LABEL = {open:'Open', booked:'Booked', hold:'Held', busy:'Unavailable'};
   var TRACK = {}; C.tracks.forEach(function(t){TRACK[t.id]=t.name});
+  var NT = C.tracks.length, ONE = NT===1;  // tracks per day; with one track the track labels are hidden
   var $ = function(id){return document.getElementById(id)};
   function pad(n){return (n<10?'0':'')+n}
   function parts(iso){var p=iso.split('-').map(Number);var d=new Date(Date.UTC(p[0],p[1]-1,p[2]));return {dow:DOW[d.getUTCDay()],mon:MON[p[1]-1],day:p[2]}}
@@ -463,7 +463,7 @@ dialog{max-height:calc(100dvh - 32px)}
   }
   function trackHead(t,d,extra){
     var e=el('div','trackhead'+(extra||''));
-    e.appendChild(el('span','tk '+t,TRACK[t]));
+    if(!ONE) e.appendChild(el('span','tk '+t,TRACK[t]));
     e.appendChild(el('span','cnt',hrs(openCount(t,d)*STEP)+' open'));
     return e;
   }
@@ -471,11 +471,11 @@ dialog{max-height:calc(100dvh - 32px)}
   function render(){
     document.body.classList.toggle('admin',admin);
     var board=$('board'); board.textContent='';
-    board.style.gridTemplateColumns='56px repeat('+(C.days.length*C.tracks.length)+',minmax('+(admin?110:72)+'px,1fr))';
+    board.style.gridTemplateColumns='56px repeat('+(C.days.length*C.tracks.length)+',minmax('+(ONE?(admin?150:90):(admin?110:72))+'px,1fr))';
     board.style.gridTemplateRows='auto auto repeat('+hours.length+', minmax('+(admin?34:28)+'px, auto))';
     board.appendChild(place(el('div','corner r1'),'1 / span 2','1'));
-    C.days.forEach(function(d,di){ board.appendChild(place(dayHead(d,' r1 first'),'1',(2+di*2)+' / span 2')); });
-    C.days.forEach(function(d,di){ C.tracks.forEach(function(t,i){ board.appendChild(place(trackHead(t.id,d,i===0?' first':' second'),'2',String(2+di*2+i))); }); });
+    C.days.forEach(function(d,di){ board.appendChild(place(dayHead(d,' r1 first'),'1',(2+di*NT)+' / span '+NT)); });
+    C.days.forEach(function(d,di){ C.tracks.forEach(function(t,i){ board.appendChild(place(trackHead(t.id,d,i===0?' first':' second'),'2',String(2+di*NT+i))); }); });
     hours.forEach(function(h,hi){
       var half=h%60?' half':'';
       board.appendChild(place(el('div','tcol'+half,(half&&!admin)?'':fmt(h)),String(3+hi),'1'));
@@ -486,14 +486,14 @@ dialog{max-height:calc(100dvh - 32px)}
           var row=3+(g.s-hours[0])/STEP, span=(g.e-g.s)/STEP;
           var c=el('div','cell'+(g.s%60?' half':'')+(i===0?' first':' second'));
           c.appendChild(slotBtn(t.id,d,g,''));
-          board.appendChild(place(c,row+(span>1?' / span '+span:''),String(2+di*2+i)));
+          board.appendChild(place(c,row+(span>1?' / span '+span:''),String(2+di*NT+i)));
         });
       });
     });
     var cards=$('cards'); cards.textContent='';
     C.days.forEach(function(d){
       var card=el('div','daycard'); card.appendChild(dayHead(d));
-      var cols=el('div','cols');
+      var cols=el('div','cols'); cols.style.setProperty('--nt',NT);
       C.tracks.forEach(function(t){
         var col=el('div','col'); col.appendChild(trackHead(t.id,d));
         segments(t.id,d).forEach(function(g){
@@ -519,7 +519,7 @@ dialog{max-height:calc(100dvh - 32px)}
     var pt=$('pickText');
     if(picked){
       var pp=parts(picked.d); pt.textContent='Your pick: ';
-      pt.appendChild(el('span','pick',TRACK[picked.t]+' · '+pp.dow+' '+pp.mon+' '+pp.day+', '+fmt(picked.s)+'–'+fmt(picked.e)+' '+C.tz));
+      pt.appendChild(el('span','pick',(ONE?'':TRACK[picked.t]+' · ')+pp.dow+' '+pp.mon+' '+pp.day+', '+fmt(picked.s)+'–'+fmt(picked.e)+' '+C.tz));
     }
     else pt.textContent=admin?'Admin view. Click a block to edit it, or drag across slots to book a time range. Partners see Booked slots without any company or contact details.'
                              :'No time selected yet. Click an open slot, or drag down a column to choose a longer window.';
@@ -618,7 +618,7 @@ dialog{max-height:calc(100dvh - 32px)}
     for(var m=s;m<e;m+=STEP){ if(state(key(t,d,m))!=='open'){ k=key(t,d,m); break; } }
     editing={t:t,d:d,s:s,e:e}; clashWarned=false;
     var w=whenText(k), info=details[k]||{};
-    $('dlgTitle').textContent=w.track; $('dlgWhen').textContent=w.day+' · '+C.tz;
+    $('dlgTitle').textContent=ONE?'Edit meeting':w.track; $('dlgWhen').textContent=w.day+' · '+C.tz;
     fillTimes($('fStart'),hours,s);
     fillTimes($('fEnd'),hours.map(function(m){return m+STEP}),e);
     $('fStatus').value=state(k)==='open'?'booked':state(k);
@@ -807,8 +807,8 @@ dialog{max-height:calc(100dvh - 32px)}
       var runs=[];
       list.forEach(function(b,i){
         if(i) runs.push(line(' ',{fontSize:5}));
-        runs.push({text:fmt(b.s)+' ~ '+fmt(b.e)+'   ',options:{}});
-        runs.push(line(b.track,{fontSize:8.5,color:'666666'}));
+        runs.push(ONE?line(fmt(b.s)+' ~ '+fmt(b.e)):{text:fmt(b.s)+' ~ '+fmt(b.e)+'   ',options:{}});
+        if(!ONE) runs.push(line(b.track,{fontSize:8.5,color:'666666'}));
         runs.push(line((b.info.company||'Booked')+' 미팅'+(b.state==='hold'?' (가예약)':''),{bold:true}));
       });
       return runs;
