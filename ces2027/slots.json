@@ -5,7 +5,14 @@
       "name": "Peter Si"
     }
   ],
-  "slots": {},
-  "details": null,
-  "updated": "2026-12-08T19:11:01.815Z"
+  "slots": {
+    "pr6a05xr|2027-01-07T11:00": "booked"
+  },
+  "details": {
+    "v": 1,
+    "salt": "1VkYRdgOmXWQyHeYiwfRiw==",
+    "iv": "pp7WhSU2J8+oG32n",
+    "ct": "j9l4hOohhue13Cu9OpV0+jpTOA87TaO0fN6yB1md+82OAccMpgsSzC7JEj1wdmceqcP0YdpaUF6RAg4Q9OuTgiVspH+aqgI9gMNCUTb8IghZwKaSC5WAE6CAVD2/dLKFw59bQ1JMhxzWND51qF4C1pspn1quRVSz2UGXbJrN+CgYqOEMlfZAhddAkp31KTBRIpu2cK1idLmpP+OPCII="
+  },
+  "updated": "2026-12-08T19:23:06.802Z"
 }
