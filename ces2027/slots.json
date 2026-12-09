@@ -6,13 +6,15 @@
     }
   ],
   "slots": {
+    "pr6a05xr|2027-01-06T15:30": "booked",
+    "pr6a05xr|2027-01-06T16:00": "booked",
     "pr6a05xr|2027-01-07T11:00": "booked"
   },
   "details": {
     "v": 1,
     "salt": "1VkYRdgOmXWQyHeYiwfRiw==",
-    "iv": "phPkcyqqIqYGfKOn",
-    "ct": "MD1UvJqWnfsw6HhJlep8+HL4qVw+F6W64d7QY63aV9gpH38uMS5e3fnz91I5Yw+cAIHqBJIIEmzMww977VT1CDkjNwCqhjW1bDu8wFPlQkVnsUsNIGvKfChhQGws021CGEM2XM88aDNGnR7kazPQK1b9toUfiGsFzxVtP7B/PYxBIr6v3RhA7jU9n7Y3zTcvKfmQXQKbqtnbidAFO9G7aex2JU5JcKxT20qTwYg8VisMjqQ="
+    "iv": "RnhTt5P0XmUy38Wd",
+    "ct": "QezgCc1YfyCg4WKq6dYcO9BmjdVQ+aMqBuGp0KVmYSoIh/zFle3GRFfNMocXGxlIbef/YVltnmxYEyORXhjuRPP9aR6kJar5N/DPQ2Veg1+ProDXLGKMLAsDh8g6m6iRLJhgQB9URZMo0spqZy8fUH4zTYtiBlEhs5xCxEEXw4enRXq9xQt9AXxqZVf/Hb7/BrOAqEZUQ0Oq22BNi1EHNOxdCrLQlc2fyCA9l9C7IR15Euk9czvbsrr1b0ddIfO39j4Y1CclZNFbP0Mf97tdYoPM3rJVDQ9C8GRr8na/MkSHSTyz+pJ8vvydg9HNF10dmW+XODmTlKc296JoWNiphy4h0VvKwsmAi1el/DlfyZ06APYNqYYqDZBqqJcsF/zhzvC6ra0/lMnATBr2tGi4jWGJ5Pe9hYpKgcppmpLgthkqVSKgFd9xZphdaV9NPfPooGNBI38UW67fxm3aCg6Ujt7T4Onp2xkujGYkPQmDmv7YAtT8HRN9HHY9uNRDaKDNDIyENwtiPnguJSsyjhji9cNA4auc5q+Lw2lHL2D21t1nYQ64eywDObQ0Id2YyyY35iraSdAqdPxO8oJy/5f/bm1OmQe3S8gcdnhQwpUzTbkhBHJCPYbNcOQap5aouEgbugiksB/5T+/2CnY="
   },
-  "updated": "2026-12-08T19:23:58.881Z"
+  "updated": "2026-12-09T21:11:39.414Z"
 }
