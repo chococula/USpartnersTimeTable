@@ -174,6 +174,17 @@ textarea{resize:vertical;min-height:60px}
 .attdel:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .btn.small{font-size:13px;padding:6px 12px;align-self:flex-start;margin-top:2px}
 dialog{max-height:calc(100dvh - 32px)}
+dialog.wide{width:min(980px, calc(100vw - 32px))}
+.crow{display:grid;grid-template-columns:1.1fr 1fr 1.3fr .9fr 1.2fr auto;gap:6px;align-items:center}
+.crow.head{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.03em}
+.crow input{font-size:13px;padding:6px 8px}
+.crows{display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto}
+.cimport summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+.cimport textarea{width:100%;margin-top:8px;font-family:var(--f-mono);font-size:12.5px}
+.filled{animation:filled 1.2s ease}
+@keyframes filled{from{background:color-mix(in srgb,var(--open) 30%,var(--ground))}to{background:var(--ground)}}
+@media (max-width:720px){.crow{grid-template-columns:1fr 1fr}.crow.head{display:none}}
+@media (prefers-reduced-motion: reduce){.filled{animation:none}}
 @media (max-width:480px){.grid2{grid-template-columns:1fr}}
 
 .cards{display:none;flex-direction:column;gap:14px}
@@ -206,6 +217,7 @@ dialog{max-height:calc(100dvh - 32px)}
     <button class="abtn" id="discardBtn" type="button" disabled>Discard</button>
     <button class="abtn primary" id="saveBtn" type="button" disabled>Save</button>
     <button class="abtn" id="pplBtn" type="button" title="Add, rename or remove the people on the calendar">People</button>
+    <button class="abtn" id="conBtn" type="button" title="Partner contact book: pick a name in a meeting and the rest fills in">Contacts</button>
     <button class="abtn" id="pptBtn" type="button" title="Download the booked schedule and partner contacts as PowerPoint slides">Export PPT</button>
     <button class="abtn" id="logoutBtn" type="button" title="Exit and forget the token on this browser">Lock</button>
     <button class="abtn" id="exitBtn" type="button" title="Back to the partner view">Exit</button>
@@ -268,7 +280,7 @@ dialog{max-height:calc(100dvh - 32px)}
       <div class="field"><label for="fEnd">Ends</label><select id="fEnd"></select></div>
     </div>
     <div class="field"><label for="fCo">Company</label><input id="fCo" type="text" autocomplete="off" list="coList" placeholder="Type or pick a saved partner"><datalist id="coList"></datalist></div>
-    <div class="field"><label for="fName">Point of contact <span class="req" aria-hidden="true">*</span></label><input id="fName" type="text" autocomplete="off"></div>
+    <div class="field"><label for="fName">Point of contact <span class="req" aria-hidden="true">*</span></label><input id="fName" type="text" autocomplete="off" list="conList" placeholder="Type or pick a saved contact"><datalist id="conList"></datalist></div>
     <div class="grid2">
       <div class="field"><label for="fEmail">Email <span class="req" aria-hidden="true">*</span></label><input id="fEmail" type="email" autocomplete="off"></div>
       <div class="field"><label for="fPhone">Phone <span class="req" aria-hidden="true">*</span></label><input id="fPhone" type="tel" autocomplete="off"></div>
@@ -285,6 +297,27 @@ dialog{max-height:calc(100dvh - 32px)}
     <div class="dlg-btns">
       <button class="btn ghost" type="button" id="dlgCancel">Cancel</button>
       <button class="btn" type="submit" id="dlgApply">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="conDlg" class="wide">
+  <form id="conForm" method="dialog">
+    <h3>Contacts</h3>
+    <p class="when">Partner contact book, stored encrypted like the meeting details. Picking a name as Point of contact fills in company, email, phone and location. Contacts used in meetings are added here automatically.</p>
+    <input id="conSearch" type="search" placeholder="Search name, company, email…" aria-label="Search contacts" autocomplete="off">
+    <div class="crow head" aria-hidden="true"><span>Name</span><span>Company</span><span>Email</span><span>Phone</span><span>Location</span><span></span></div>
+    <div class="crows" id="conRows"></div>
+    <button class="btn ghost small" type="button" id="conAdd">+ Add contact</button>
+    <details class="cimport">
+      <summary>Paste from Excel</summary>
+      <textarea id="conPaste" rows="4" placeholder="One contact per line: Name, Company, Email, Phone, Location (tabs from Excel or commas)"></textarea>
+      <button class="btn ghost small" type="button" id="conImport">Add pasted rows</button>
+    </details>
+    <p class="dlg-msg" id="conMsg" hidden></p>
+    <div class="dlg-btns">
+      <button class="btn ghost" type="button" id="conCancel">Cancel</button>
+      <button class="btn" type="submit">Save</button>
     </div>
   </form>
 </dialog>
@@ -323,6 +356,7 @@ dialog{max-height:calc(100dvh - 32px)}
   "slots" maps "<person id>|YYYY-MM-DDTHH:MM" (one key per "step"-minute slot) to "booked" | "hold" | "busy" (open slots are absent).
   "details" holds partner company/contact info, AES-GCM encrypted with the admin passphrase.
   details[k].mid ties together the slots of one meeting, across every person attending it.
+  "contacts" is the partner contact book [{id,name,company,email,phone,address}], encrypted the same way.
 -->
 <script id="config" type="application/json">
 {
@@ -331,8 +365,8 @@ dialog{max-height:calc(100dvh - 32px)}
   "file": "ces2027/slots.json",
   "tz": "PST (UTC−8)",
   "days": ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"],
-  "startHour": 9,
-  "endHour": 17,
+  "startHour": 7,
+  "endHour": 18,
   "step": 30
 }
 </script>
@@ -347,6 +381,7 @@ dialog{max-height:calc(100dvh - 32px)}
   var LABEL = {open:'Open', booked:'Booked', hold:'Held', busy:'Unavailable'};
   // People are the calendar's columns (one per person per day). "who" narrows the view to one person (?who=<id>).
   var ALL = '*';   // the merged "Everyone" column
+  var contacts = [];   // partner contact book (admin only, decrypted)
   var people = [], who = new URLSearchParams(location.search).get('who')||'';
   var TRACK = {}, VT = [], NT = 0, ONE = false;   // VT = people shown now; ONE = a single person's view
   function syncPeople(){
@@ -408,7 +443,7 @@ dialog{max-height:calc(100dvh - 32px)}
   function softOf(info,st){ return st==='booked' && blank(info.company) ? ['company'] : []; }
   function missingOf(info,st){ return softOf(info,st).concat(mustOf(info,st)); }
   function sorted(o){var r={};Object.keys(o).sort().forEach(function(k){r[k]=o[k]});return r}
-  function snap(){return JSON.stringify({s:sorted(slots),d:sorted(details),p:people})}
+  function snap(){return JSON.stringify({s:sorted(slots),d:sorted(details),p:people,c:contacts})}
   function savedOf(k){try{var o=JSON.parse(savedSnap);return JSON.stringify([o.s[k]||'open',o.d[k]||null])}catch(e){return ''}}
   function store(k,v){try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){return null}}
   function whenText(k){var t=k.split('|')[0], r=k.split('|')[1], d=r.slice(0,10), m=keyMin(k), p=parts(d);
@@ -636,6 +671,8 @@ dialog{max-height:calc(100dvh - 32px)}
       slots=migrate(remote.slots||{});
       people=(remote.people||[]).map(function(p){ return {id:p.id,name:p.name}; }); syncPeople();
       details=(admin&&pass)? migrate(await decryptDetails(remote.details,pass)) : {};
+      var cs=(admin&&pass&&remote.contacts)? await decryptDetails(remote.contacts,pass) : [];
+      contacts=Array.isArray(cs)?cs:[];
       savedSnap=snap();
       if(admin && restoreDraft()) msg('Restored edits from this browser that were not saved yet. Press Save bookings to store them.',true);
       status.textContent=''; status.className='status';
@@ -660,7 +697,7 @@ dialog{max-height:calc(100dvh - 32px)}
       if(!(j.permissions&&j.permissions.push)) throw new Error('nopush');
       token=t;
       var data=await fetchRemote();
-      try{ await decryptDetails(data.details,p); }catch(e){ throw new Error('pass'); }
+      try{ await decryptDetails(data.details||data.contacts,p); }catch(e){ throw new Error('pass'); }
       pass=p; admin=true; picked=null;
       store('ces27-admin-token',t); store('ces27-admin-pass',p);
       closePopover(); $('adminToggle').hidden=true;
@@ -682,13 +719,13 @@ dialog{max-height:calc(100dvh - 32px)}
   });
   ['tokenInput','passInput'].forEach(function(id){ $(id).addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('loginBtn').click(); } }); });
   $('logoutBtn').addEventListener('click',function(){
-    token=null; pass=null; admin=false; details={};
+    token=null; pass=null; admin=false; details={}; contacts=[];
     store('ces27-admin-token',null); store('ces27-admin-pass',null); store('ces27-draft',null);
     $('tokenInput').value=''; $('passInput').value='';
     $('adminToggle').hidden=false; msg('');
     load();
   });
-  $('discardBtn').addEventListener('click',function(){ var o=JSON.parse(savedSnap); slots=o.s; details=o.d; people=o.p||[]; syncPeople(); render(); msg('Changes discarded.'); });
+  $('discardBtn').addEventListener('click',function(){ var o=JSON.parse(savedSnap); slots=o.s; details=o.d; people=o.p||[]; contacts=o.c||[]; syncPeople(); render(); msg('Changes discarded.'); });
 
   function fillTimes(sel,list,val){
     sel.textContent='';
@@ -721,6 +758,7 @@ dialog{max-height:calc(100dvh - 32px)}
     applyWarned=false; markMissing(false);
     var list=$('coList'); list.textContent='';
     Object.keys(partners()).sort(function(a,b){return a.localeCompare(b)}).forEach(function(c){ var o=document.createElement('option'); o.value=c; list.appendChild(o); });
+    fillConList();
     $('dlg').showModal(); $('fCo').focus();
   }
   // Known partners, built from every saved slot's details (last entry per company wins).
@@ -735,13 +773,61 @@ dialog{max-height:calc(100dvh - 32px)}
     $('fName').value=p.name||''; $('fEmail').value=p.email||''; $('fPhone').value=p.phone||''; $('fAddr').value=p.address||'';  // (mid is not copied)
     setAtts(p.attendees);
   });
+  // ---- contact book ----
+  function norm(v){ return (v||'').trim().toLowerCase(); }
+  // US phone numbers are kept as 3-3-4 (408-555-0100); "+1" is dropped. Other countries, extensions or text stay as typed.
+  function fmtPhone(v){
+    v=(v||'').trim(); if(!v) return v;
+    var d=v.replace(/\D/g,'');
+    if(v.charAt(0)==='+'){ if(d.length===11 && d.charAt(0)==='1') d=d.slice(1); else return v; }
+    else if(d.length===11 && d.charAt(0)==='1') d=d.slice(1);
+    if(d.length>10 || /[a-z]/i.test(v)) return v;
+    if(d.length<=3) return d;
+    if(d.length<=6) return d.slice(0,3)+'-'+d.slice(3);
+    return d.slice(0,3)+'-'+d.slice(3,6)+'-'+d.slice(6);
+  }
+  // Format while typing (only when the caret is at the end, so editing in the middle is not disturbed) and on leaving the field.
+  function phoneInput(i){
+    i.addEventListener('input',function(){ if(i.selectionStart===i.value.length && i.value.charAt(0)!=='+'){ var f=fmtPhone(i.value); if(f!==i.value) i.value=f; } });
+    i.addEventListener('change',function(){ i.value=fmtPhone(i.value); });
+  }
+  phoneInput($('fPhone'));
+  function findContact(name){ var n=norm(name); if(!n) return null; for(var i=0;i<contacts.length;i++){ if(norm(contacts[i].name)===n) return contacts[i]; } return null; }
+  function fillConList(){
+    var l=$('conList'); l.textContent='';
+    contacts.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).forEach(function(c){
+      var o=document.createElement('option'); o.value=c.name; o.label=[c.company,c.email].filter(Boolean).join(' · '); l.appendChild(o);
+    });
+  }
+  function flash(id){ var e=$(id); e.classList.remove('filled'); void e.offsetWidth; e.classList.add('filled'); }
+  // Picking a saved name as point of contact fills in the rest; location only when it is still empty.
+  $('fName').addEventListener('input',function(){
+    var c=findContact($('fName').value); if(!c) return;
+    if(c.company){ $('fCo').value=c.company; flash('fCo'); }
+    if(c.email){ $('fEmail').value=c.email; flash('fEmail'); }
+    if(c.phone){ $('fPhone').value=fmtPhone(c.phone); flash('fPhone'); }
+    if(c.address && !$('fAddr').value.trim()){ $('fAddr').value=c.address; flash('fAddr'); }
+    if(applyWarned) markMissing(true);
+  });
+  // Every meeting saved teaches the book: its point of contact and named attendees are added or updated.
+  function learnContacts(info){
+    function upsert(o){
+      if(!o.name) return;
+      var c=findContact(o.name);
+      if(!c){ c={id:newId('c'),name:o.name.trim()}; contacts.push(c); }
+      ['company','email','phone','address'].forEach(function(f){ if(o[f]) c[f]=f==='phone'?fmtPhone(o[f]):o[f]; });
+    }
+    upsert({name:info.name,company:info.company,email:info.email,phone:info.phone,address:info.address});
+    (info.attendees||[]).forEach(function(a){ upsert({name:a.name,email:a.email,company:info.company}); });
+  }
   // Additional attendees: any number of name + email rows under the point of contact.
   function addAttRow(a){
     var r=el('div','attrow');
-    var n=el('input','att-name'); n.type='text'; n.autocomplete='off'; n.placeholder='Name'; n.setAttribute('aria-label','Attendee name'); n.value=(a&&a.name)||'';
+    var n=el('input','att-name'); n.type='text'; n.autocomplete='off'; n.placeholder='Name'; n.setAttribute('aria-label','Attendee name'); n.value=(a&&a.name)||''; n.setAttribute('list','conList');
     var m=el('input','att-email'); m.type='email'; m.autocomplete='off'; m.placeholder='Email'; m.setAttribute('aria-label','Attendee email'); m.value=(a&&a.email)||'';
     var x=el('button','attdel','×'); x.type='button'; x.setAttribute('aria-label','Remove attendee');
     x.addEventListener('click',function(){ r.remove(); $('attAdd').focus(); });
+    n.addEventListener('input',function(){ var c=findContact(n.value); if(c&&c.email){ m.value=c.email; m.classList.remove('filled'); void m.offsetWidth; m.classList.add('filled'); } });
     r.appendChild(n); r.appendChild(m); r.appendChild(x); $('attList').appendChild(r);
     return n;
   }
@@ -755,7 +841,7 @@ dialog{max-height:calc(100dvh - 32px)}
   $('attAdd').addEventListener('click',function(){ addAttRow().focus(); });
   var applyWarned=false;
   function formInfo(){
-    return {company:$('fCo').value.trim(),name:$('fName').value.trim(),email:$('fEmail').value.trim(),phone:$('fPhone').value.trim(),address:$('fAddr').value.trim(),attendees:readAtts(),note:$('fNote').value.trim()};
+    return {company:$('fCo').value.trim(),name:$('fName').value.trim(),email:$('fEmail').value.trim(),phone:fmtPhone($('fPhone').value),address:$('fAddr').value.trim(),attendees:readAtts(),note:$('fNote').value.trim()};
   }
   // show = true: paint every empty required field red (only for Booked). Returns the missing list.
   function markMissing(show){
@@ -807,7 +893,67 @@ dialog{max-height:calc(100dvh - 32px)}
     });
     $('dlg').close(); render();
     var b=$('slot-'+key(VT.some(function(p){return p.id===E.t})?E.t:sel[0],E.d,ns).replace('|','-')); if(b) b.focus();
+    if(isMeeting(st)) learnContacts(info);
     save();  // every Apply is written to GitHub straight away
+  });
+
+  // ---- Contacts dialog (admin) ----
+  var CF=['name','company','email','phone','address'], CPH={name:'Name',company:'Company',email:'Email',phone:'Phone',address:'Location'};
+  function conMsg(t){ var m=$('conMsg'); m.hidden=!t; m.textContent=t||''; }
+  function addConRow(c){
+    var r=el('div','crow'); r.dataset.id=(c&&c.id)||'';
+    CF.forEach(function(f){
+      var i=el('input'); i.type=f==='email'?'email':f==='phone'?'tel':'text'; i.autocomplete='off'; i.dataset.f=f;
+      i.placeholder=CPH[f]; i.setAttribute('aria-label',CPH[f]); i.value=(c&&c[f])||''; if(f==='phone'){ i.value=fmtPhone(i.value); phoneInput(i); } r.appendChild(i);
+    });
+    var x=el('button','attdel','×'); x.type='button'; x.setAttribute('aria-label','Remove contact');
+    x.addEventListener('click',function(){ r.remove(); $('conAdd').focus(); });
+    r.appendChild(x); $('conRows').appendChild(r);
+    return r.querySelector('input');
+  }
+  function filterCon(){
+    var q=norm($('conSearch').value);
+    [].forEach.call($('conRows').querySelectorAll('.crow'),function(r){
+      var txt=[].map.call(r.querySelectorAll('input'),function(i){ return i.value; }).join(' ').toLowerCase();
+      r.hidden=!!q && txt.indexOf(q)<0;
+    });
+  }
+  $('conBtn').addEventListener('click',function(){
+    $('conRows').textContent=''; $('conSearch').value=''; $('conPaste').value=''; conMsg('');
+    contacts.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).forEach(addConRow);
+    $('conDlg').showModal(); (contacts.length?$('conSearch'):addConRow()).focus();
+  });
+  $('conSearch').addEventListener('input',filterCon);
+  $('conAdd').addEventListener('click',function(){ $('conSearch').value=''; filterCon(); addConRow().focus(); });
+  $('conCancel').addEventListener('click',function(){ $('conDlg').close(); });
+  $('conImport').addEventListener('click',function(){
+    var n=0;
+    $('conPaste').value.split(/\r?\n/).forEach(function(line){
+      if(!line.trim()) return;
+      var v=line.split(line.indexOf('\t')>=0?'\t':',').map(function(x){ return x.trim(); });
+      if(!v[0] || /^name$/i.test(v[0])) return;   // skip a header row
+      var c={}; CF.forEach(function(f,i){ c[f]=v[i]||''; }); c.phone=fmtPhone(c.phone);
+      // same name already in the list: update that row instead of adding a twin
+      var hit=[].filter.call($('conRows').querySelectorAll('.crow'),function(r){ return norm(r.querySelector('[data-f=name]').value)===norm(c.name); })[0];
+      if(hit) CF.forEach(function(f){ if(c[f]) hit.querySelector('[data-f='+f+']').value=c[f]; });
+      else addConRow(c);
+      n++;
+    });
+    $('conPaste').value=''; $('conSearch').value=''; filterCon();
+    conMsg(n?n+' row'+(n>1?'s':'')+' added. Press Save to keep them.':'Nothing to add. Paste one contact per line.');
+  });
+  $('conForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var next=[], seen={}, dup='';
+    [].forEach.call($('conRows').querySelectorAll('.crow'),function(r){
+      var c={id:r.dataset.id||newId('c')};
+      CF.forEach(function(f){ var v=r.querySelector('[data-f='+f+']').value.trim(); if(f==='phone') v=fmtPhone(v); if(v) c[f]=v; });
+      if(!c.name) return;
+      if(seen[norm(c.name)]) dup=c.name; seen[norm(c.name)]=1;
+      next.push(c);
+    });
+    if(dup){ conMsg('"'+dup+'" is listed twice. Keep one row per name.'); return; }
+    contacts=next; $('conDlg').close(); render(); save();
   });
 
   // ---- People (admin): the calendar's columns ----
@@ -867,10 +1013,11 @@ dialog{max-height:calc(100dvh - 32px)}
   }
   // Unsaved edits are mirrored to this browser so a failed save or a reload never loses them.
   function peopleChanged(){ try{ return JSON.stringify(JSON.parse(savedSnap).p||[])!==JSON.stringify(people); }catch(e){ return false; } }
+  function contactsChanged(){ try{ return JSON.stringify(JSON.parse(savedSnap).c||[])!==JSON.stringify(contacts); }catch(e){ return false; } }
   function backupDraft(){
     if(!admin) return;
-    var ch=localChanges(), pc=peopleChanged();
-    store('ces27-draft', (Object.keys(ch).length||pc) ? JSON.stringify({v:2,ch:ch,p:pc?people:null}) : null);
+    var ch=localChanges(), pc=peopleChanged(), cc=contactsChanged();
+    store('ces27-draft', (Object.keys(ch).length||pc||cc) ? JSON.stringify({v:2,ch:ch,p:pc?people:null,c:cc?contacts:null}) : null);
   }
   function restoreDraft(){
     var raw=store('ces27-draft'); if(!raw) return false;
@@ -878,6 +1025,7 @@ dialog{max-height:calc(100dvh - 32px)}
       var o=JSON.parse(raw), ch=migrate((o.v===2?o.ch:o)||{}), any=false;
       if(Object.keys(ch).length){ applyChanges(ch); any=true; }
       if(o.v===2 && o.p){ people=o.p; syncPeople(); any=true; }
+      if(o.v===2 && o.c){ contacts=o.c; any=true; }
       return any;
     }catch(e){ return false; }
   }
@@ -891,7 +1039,8 @@ dialog{max-height:calc(100dvh - 32px)}
       var clean={}; Object.keys(details).forEach(function(k){ if(slots[k]) clean[k]=details[k]; }); details=clean;
       var sent=snap();  // what this save writes; edits made while it is in flight stay unsaved and go in the next save
       var blob=Object.keys(details).length? await encryptDetails(sorted(details),pass,remote&&remote.details) : null;
-      var body={people:people,slots:sorted(slots),details:blob,updated:new Date().toISOString()};
+      var cblob=contacts.length? await encryptDetails(contacts,pass,(remote&&(remote.contacts||remote.details))) : null;
+      var body={people:people,slots:sorted(slots),details:blob,contacts:cblob,updated:new Date().toISOString()};
       var payload={message:'Update CES 2027 bookings',content:textb64(JSON.stringify(body,null,2)+'\n'),branch:C.branch};
       if(sha) payload.sha=sha;
       var r=await fetch(API,{method:'PUT',headers:Object.assign(headers(),{'Content-Type':'application/json'}),body:JSON.stringify(payload)});
@@ -902,7 +1051,7 @@ dialog{max-height:calc(100dvh - 32px)}
         msg('Saved to GitHub. Partners see Booked when they open or refresh the page; the details stay encrypted.');
       } else if((r.status===409||r.status===422) && !retried){
         // someone saved in between: load theirs, re-apply only my edits on top, save once more
-        var ch=localChanges(), lp=peopleChanged()?people:null; await load(); applyChanges(ch); if(lp){ people=lp; syncPeople(); } render(); saving=false; await save(true); return;
+        var ch=localChanges(), lp=peopleChanged()?people:null, lc=contactsChanged()?contacts:null; await load(); applyChanges(ch); if(lp){ people=lp; syncPeople(); } if(lc) contacts=lc; render(); saving=false; await save(true); return;
       } else { render(); msg('Save failed (GitHub error '+r.status+'). Your changes are kept in this browser; press Save bookings to retry.',true); }
     }catch(e){ saving=false; render(); msg('Save failed: no connection to GitHub. Your changes are kept in this browser; press Save bookings to retry.',true); }
     if(saveAgain){ saveAgain=false; save(); }
@@ -1129,7 +1278,7 @@ dialog{max-height:calc(100dvh - 32px)}
   function exitAdmin(){
     if(snap()!==savedSnap){ msg('Unsaved changes. Save or discard them first.',true); return; }
     // back to the partner view; the saved login stays, so the next "Admin" click unlocks straight away
-    admin=false; token=null; pass=null; details={};
+    admin=false; token=null; pass=null; details={}; contacts=[];
     $('adminToggle').hidden=false; msg('');
     if(location.hash==='#admin') history.replaceState(null,'',location.pathname+location.search);
     load();
