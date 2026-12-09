@@ -1,8 +1,24 @@
 {
   "people": [
     {
+      "id": "p5s9tb7q",
+      "name": "Yunsoo Kim"
+    },
+    {
       "id": "pr6a05xr",
-      "name": "Peter Si"
+      "name": "Euihwan Si"
+    },
+    {
+      "id": "pvh9ts26",
+      "name": "Joseph Cates"
+    },
+    {
+      "id": "payr6y3j",
+      "name": "Jinho Chung"
+    },
+    {
+      "id": "pfoiq421",
+      "name": "Hwiro Kim"
     }
   ],
   "slots": {
